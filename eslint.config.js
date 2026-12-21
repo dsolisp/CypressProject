@@ -2,6 +2,7 @@ import eslint from '@eslint/js';
 import tseslint from '@typescript-eslint/eslint-plugin';
 import tsparser from '@typescript-eslint/parser';
 import cypressPlugin from 'eslint-plugin-cypress';
+import eslintConfigPrettier from 'eslint-config-prettier';
 import globals from 'globals';
 
 export default [
@@ -80,7 +81,6 @@ export default [
   },
 
   // ── Law 2: No assertions in page objects ─────────────────────────
-  // ── Law 2: No assertions in any page object ──────────────────────────
   {
     files: ['cypress/pages/**/*.ts'],
     rules: {
@@ -129,4 +129,6 @@ export default [
       ],
     },
   },
+
+  eslintConfigPrettier,
 ];

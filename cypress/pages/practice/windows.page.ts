@@ -13,7 +13,7 @@ import { WindowsLocators } from '../../locators/practice/windows.locators';
 export class WindowsPage extends BasePage {
   constructor() {
     super();
-    this.baseUrl = Cypress.env('practiceBaseUrl') as string;
+    this.baseUrl = Cypress.expose('practiceBaseUrl') as string;
   }
 
   // ── Navigation ──────────────────────────────────────────────────────

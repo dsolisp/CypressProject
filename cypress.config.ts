@@ -30,9 +30,12 @@ export default defineConfig({
       configFile: 'reporter-config.json',
     },
 
-    // Practice app URL — overridable via PRACTICE_BASE_URL env var (ADR-010)
-    env: {
+    // Practice app URL — public config; Cypress 16 requires expose (not Cypress.env)
+    expose: {
       practiceBaseUrl: process.env.PRACTICE_BASE_URL ?? 'http://localhost:8080',
+    },
+
+    env: {
       // Keep Cypress screenshots in place so Allure can attach them after image-diff.
       preserveOriginalScreenshot: true,
     },

@@ -1,12 +1,13 @@
 import {
+  context,
   diag,
   DiagConsoleLogger,
   DiagLogLevel,
   trace,
 } from '@opentelemetry/api';
+import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import { resourceFromAttributes } from '@opentelemetry/resources';
-import { NodeTracerProvider } from '@opentelemetry/sdk-trace-node';
-import { BatchSpanProcessor } from '@opentelemetry/sdk-trace-base';
+import { BatchSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { registerInstrumentations } from '@opentelemetry/instrumentation';
 import { HttpInstrumentation } from '@opentelemetry/instrumentation-http';
@@ -62,12 +63,13 @@ export function configureTracing(serviceName: string) {
     );
   }
 
-  const provider = new NodeTracerProvider({
+  context.setGlobalContextManager(new AsyncLocalStorageContextManager());
+
+  const provider = new TracerProvider({
     resource: resourceFromAttributes(testRunResourceAttributes(serviceName)),
     spanProcessors,
   });
-
-  provider.register();
+  trace.setGlobalTracerProvider(provider);
 
   registerInstrumentations({
     instrumentations: [new HttpInstrumentation()],

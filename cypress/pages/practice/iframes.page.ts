@@ -10,7 +10,7 @@ import IframeHelper from '../../utils/iframe.helper';
 export class IframesPage extends BasePage {
   constructor() {
     super();
-    this.baseUrl = Cypress.env('practiceBaseUrl') as string;
+    this.baseUrl = Cypress.expose('practiceBaseUrl') as string;
   }
 
   // ── Navigation ──────────────────────────────────────────────────────
