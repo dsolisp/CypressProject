@@ -22,6 +22,10 @@ concurrency:
   group: full-tests-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   full-tests:
     runs-on: ubuntu-latest
@@ -29,8 +33,12 @@ jobs:
     env:
       HEADLESS: true
       CI: 'true'
+      PRACTICE_BASE_URL: http://localhost:8080
       OTEL_EXPORTER_OTLP_ENDPOINT: ${{ secrets.OTEL_EXPORTER_OTLP_ENDPOINT }}
       OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
+      SUITRUN_URL: ${{ secrets.SUITRUN_URL }}
+      SUITRUN_TOKEN: ${{ secrets.SUITRUN_TOKEN }}
+      SUITRUN_PROJECT_ID: ${{ vars.SUITRUN_PROJECT_ID || secrets.SUITRUN_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v5
 
@@ -50,6 +58,9 @@ jobs:
 
       - name: Install Cypress binary
         run: pnpm exec cypress install
+
+      - name: Prepare report dirs
+        run: mkdir -p reports/junit allure-results
 
       - name: Run unit tests
         run: pnpm run test:unit
@@ -132,6 +143,37 @@ jobs:
         with:
           install: false
           command: pnpm exec cypress run --spec 'cypress/integration/**/*.cy.ts'
+
+      - name: Merge JUnit XML
+        if: always()
+        run: |
+          if compgen -G "reports/junit/**/*.xml" > /dev/null; then
+            pnpm run junit:merge
+          else
+            echo '<?xml version="1.0" encoding="UTF-8"?><testsuites></testsuites>' > reports/junit.xml
+            echo "No JUnit inputs found — wrote empty reports/junit.xml"
+          fi
+          test -s reports/junit.xml
+
+      - name: Upload merged JUnit XML
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-merged-${{ github.run_id }}
+          path: reports/junit.xml
+          if-no-files-found: warn
+
+      - name: Publish results to Suitrun
+        if: ${{ always() && env.SUITRUN_URL != '' && env.SUITRUN_TOKEN != '' && env.SUITRUN_PROJECT_ID != '' }}
+        uses: dsolisp/suitrun@v0.2.0
+        with:
+          url: ${{ env.SUITRUN_URL }}
+          token: ${{ env.SUITRUN_TOKEN }}
+          format: junit
+          file: reports/junit.xml
+          project-id: ${{ env.SUITRUN_PROJECT_ID }}
+          comment: true
+          strict: 'false'
 
       - name: Upload Allure results (JSON)
         if: always()

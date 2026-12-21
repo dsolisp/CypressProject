@@ -67,7 +67,7 @@ const VisualHelper = {
   // ── Setup action (no assertion — only changes browser state) ─────────
 
   /**
-   * Resize the browser to a named preset and wait one frame for repaint.
+   * Resize the browser to a named preset and wait for fonts/layout readiness.
    * Call this BEFORE cy.compareSnapshot() in the spec.
    */
   setViewport(preset: ViewportPreset): void {
@@ -77,7 +77,8 @@ const VisualHelper = {
     } else {
       cy.viewport(vp.width, vp.height);
     }
-    cy.wait(300); // allow browser to repaint before capture
+    cy.document().then((doc) => doc.fonts.ready);
+    cy.get('body').should('be.visible');
   },
 };
 

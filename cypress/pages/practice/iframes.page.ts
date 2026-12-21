@@ -1,5 +1,6 @@
 import BasePage from '../BasePage';
 import { IframesLocators } from '../../locators/practice/iframes.locators';
+import IframeHelper from '../../utils/iframe.helper';
 
 /**
  * IframesPage — Gold Standard POM for /iframes.html (ADV-E3, ADV-E4).
@@ -25,14 +26,17 @@ export class IframesPage extends BasePage {
 
   /** Type text into the rich-text editor inside the parent frame. */
   typeInEditor(text: string) {
-    cy.get(IframesLocators.parentFrame).within(() => {
-      cy.get(IframesLocators.editor).click().type(text);
-    });
+    IframeHelper.body(IframesLocators.parentFrame)
+      .find(IframesLocators.editor)
+      .click()
+      .type(text);
     return this;
   }
 
   getEditor() {
-    return cy.get(IframesLocators.parentFrame).find(IframesLocators.editor);
+    return IframeHelper.body(IframesLocators.parentFrame).find(
+      IframesLocators.editor
+    );
   }
 
   // ── ADV-E4: Nested iframes ──────────────────────────────────────────
@@ -43,18 +47,25 @@ export class IframesPage extends BasePage {
 
   /** Submit the inner form inside the nested iframes. */
   submitInnerForm(name: string, email: string) {
-    cy.get(IframesLocators.outerFrame).within(() => {
-      cy.get(IframesLocators.childFrame).within(() => {
+    IframeHelper.nestedBody(
+      IframesLocators.outerFrame,
+      IframesLocators.childFrame
+    ).within(() => {
+      // Cypress rejects cy.type('') — skip name when intentionally empty.
+      if (name.length > 0) {
         cy.get(IframesLocators.innerName).type(name);
-        cy.get(IframesLocators.innerEmail).type(email);
-        cy.get(IframesLocators.innerSubmit).click();
-      });
+      }
+      cy.get(IframesLocators.innerEmail).type(email);
+      cy.get(IframesLocators.innerSubmit).click();
     });
     return this;
   }
 
   getInnerResult() {
-    return cy.get(IframesLocators.outerFrame).find(IframesLocators.innerResult);
+    return IframeHelper.nestedBody(
+      IframesLocators.outerFrame,
+      IframesLocators.childFrame
+    ).find(IframesLocators.innerResult);
   }
 }
 

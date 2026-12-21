@@ -19,14 +19,17 @@ cypress/videos/
 cypress/downloads/
 
 # ── Visual regression artifacts ────────────────────────────────────────────────
-# Keep committed baselines, ignore generated actual/diff output
-cypress-image-diff-screenshots/**
-!cypress-image-diff-screenshots/
-!cypress-image-diff-screenshots/baseline/
-!cypress-image-diff-screenshots/baseline/**
+# Keep committed baselines; ignore generated actual/diff output.
+# Prefer explicit ignores — `screenshots/**` + negation fails to un-ignore baseline/.
+cypress-image-diff-screenshots/actual/
+cypress-image-diff-screenshots/comparison/
+cypress-image-diff-screenshots/diff/
 cypress-image-diff-html-report/
 cypress/snapshots/actual/
 cypress/snapshots/diff/
+
+# ── JUnit XML (CI / Suitrun) ───────────────────────────────────────────────────
+reports/
 
 # ── Allure reporting ──────────────────────────────────────────────────────────
 allure-results/

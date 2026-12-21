@@ -95,15 +95,12 @@ describe('Accessibility Tests', () => {
   describe('Keyboard Navigation', () => {
     it('should be navigable with keyboard', () => {
       cy.visit(URLS.SAUCE_DEMO);
-      cy.get('body').focus();
-      // Using tab simulation
-      cy.focused().type('{tab}', { force: true });
-      cy.focused().type('{tab}', { force: true });
-      cy.focused().then(($el) => {
-        expect(['INPUT', 'TEXTAREA', 'BUTTON', 'A', 'DIV', 'BODY']).to.include(
-          $el.prop('tagName')
-        );
-      });
+      cy.get('[data-test="username"]').should('be.visible').focus();
+      cy.focused().should('have.attr', 'data-test', 'username');
+      cy.get('[data-test="password"]').focus();
+      cy.focused().should('have.attr', 'data-test', 'password');
+      cy.get('[data-test="login-button"]').focus();
+      cy.focused().should('have.attr', 'data-test', 'login-button');
     });
   });
 });

@@ -1,31 +1,65 @@
 # Cypress QA Automation POC
 
-This repository is a **portfolio-grade Cypress automation framework** focused on **maintainable patterns**, **CI parity**, and **observable test runs**.
+[![CI](https://github.com/dsolisp/CypressProject/actions/workflows/ci.yml/badge.svg)](https://github.com/dsolisp/CypressProject/actions/workflows/ci.yml)
+[![Nightly Test Suite](https://github.com/dsolisp/CypressProject/actions/workflows/nightly.yml/badge.svg)](https://github.com/dsolisp/CypressProject/actions/workflows/nightly.yml)
+[![Gavel PR Gate](https://github.com/dsolisp/CypressProject/actions/workflows/gavel-pr-gate.yml/badge.svg)](https://github.com/dsolisp/CypressProject/actions/workflows/gavel-pr-gate.yml)
 
-## Why this POC exists
+Cypress TypeScript framework with POM/locator discipline, multi-layer suites, hermetic SQLite per run, OpenTelemetry hooks, Allure + JUnit reporting, and Suitrun `v0.2.0` ingest.
 
-This repo demonstrates how to build a Cypress-based framework that’s more than “just UI tests”:
+## Architecture
 
-- **Architecture discipline** (POM + locator rules via ADRs)
-- **Multi-layer automation** (UI + API + accessibility + visual + DB-backed checks)
-- **Hermetic-by-default execution** (isolated SQLite per run)
-- **Observability hooks** (OpenTelemetry trace id surfaced per run)
-- **CI-ready reporting** (Allure artifacts + consistent workflows across the portfolio)
+```mermaid
+flowchart TB
+  subgraph layers [Test layers]
+    UI[POM UI<br/>sauce + practice]
+    API[Backend API + DB]
+    A11y[Accessibility axe]
+    Visual[Visual image-diff]
+    Perf[Performance RUM]
+    BDD[Integration BDD cell]
+  end
+
+  subgraph ci [CI]
+    PR[ci.yml quality + unit]
+    Nightly[nightly.yml matrix]
+    Full[full-tests.yml dispatch]
+    Gavel[gavel-pr-gate.yml]
+  end
+
+  subgraph report [Reporting]
+    Allure[Allure results]
+    JUnit[reports/junit.xml]
+    Suitrun[dsolisp/suitrun@v0.2.0]
+  end
+
+  UI --> Nightly
+  API --> Nightly
+  A11y --> Nightly
+  Visual --> Nightly
+  Perf --> Nightly
+  BDD --> Nightly
+  Nightly --> Allure
+  Nightly --> JUnit
+  Full --> JUnit
+  JUnit --> Suitrun
+  PR --> Gavel
+```
 
 ## What’s implemented (source of truth: `package.json` + `cypress.config.ts`)
 
 - **Framework**: Cypress (TypeScript)
-- **Reporting**: Allure (`allure-cypress`)
-- **Visual regression**: `cypress-image-diff-js` (committed baselines)
+- **Reporting**: Allure (`allure-cypress`) + JUnit XML (`cypress-multi-reporters` / `mocha-junit-reporter`) → Suitrun `v0.2.0`
+- **Visual regression**: `cypress-image-diff-js` (committed baselines under `cypress-image-diff-screenshots/baseline/`)
 - **Accessibility**: `cypress-axe` / `axe-core`
 - **DB integration**: SQLite (`sqlite3`) with seeding + query tasks
 - **Observability**: OpenTelemetry (`@opentelemetry/*`) wired from `cypress.config.ts`
+- **Targets**: `BASE_URL` (default SauceDemo) and `PRACTICE_BASE_URL` (default `http://localhost:8080` via `qa-practice-app`)
 
 ## Applications under test (evidence: `cypress.config.ts`, `cypress/support/constants.ts`)
 
 | Target                       | Default URL                                                     | Where it is used                                                                    |
 | ---------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| **SauceDemo** (primary UI)   | `https://www.saucedemo.com`                                     | `e2e.baseUrl` in `cypress.config.ts`; most UI specs under `cypress/ui/`             |
+| **SauceDemo** (primary UI)   | `process.env.BASE_URL` → `https://www.saucedemo.com`            | `e2e.baseUrl` in `cypress.config.ts`; most UI specs under `cypress/ui/`             |
 | **Practice app** (UI drills) | `http://localhost:8080`                                         | `env.practiceBaseUrl` (`PRACTICE_BASE_URL`); practice specs under `cypress/ui/`     |
 | **Public APIs**              | `https://jsonplaceholder.typicode.com`, `https://swapi.dev/api` | Constants in `cypress/support/constants.ts`; backend specs under `cypress/backend/` |
 

@@ -4,8 +4,8 @@ import IframesPage from '../../pages/practice/iframes.page';
  * ADV-E3 — Simple iframe with contenteditable editor
  * ADV-E4 — Nested iframes (outer → inner form)
  *
- * Note: cy.within() is used to scope commands inside an iframe element.
- * Cypress treats same-origin iframes as first-class DOM — no cy.iframe() plugin needed.
+ * Cypress `.within()` does not enter iframe contentDocument; the POM uses
+ * IframeHelper (contentDocument.body) for same-origin frame access.
  */
 describe('Practice App — Iframes @practice', () => {
   beforeEach(() => {

@@ -17,6 +17,9 @@
 // Allure reporter — must be first so it hooks into all test lifecycle events
 import 'allure-cypress';
 
+// Accessibility commands (cy.injectAxe / cy.checkA11y)
+import 'cypress-axe';
+
 // Core commands and auth helpers (ADR-009)
 import './commands';
 
