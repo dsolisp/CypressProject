@@ -249,9 +249,6 @@ jobs:
     timeout-minutes: 10
     needs: [e2e-matrix]
     if: always() && needs.e2e-matrix.result != 'cancelled'
-    permissions:
-      contents: read
-      pull-requests: write
     env:
       SUITRUN_URL: ${{ secrets.SUITRUN_URL }}
       SUITRUN_TOKEN: ${{ secrets.SUITRUN_TOKEN }}
@@ -306,5 +303,6 @@ jobs:
           format: junit
           file: reports/junit.xml
           project-id: ${{ env.SUITRUN_PROJECT_ID }}
-          comment: true
+          # schedule / workflow_dispatch only — no PR to comment on
+          comment: false
           strict: 'false'

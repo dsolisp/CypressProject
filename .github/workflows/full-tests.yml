@@ -24,7 +24,6 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   full-tests:
@@ -172,7 +171,8 @@ jobs:
           format: junit
           file: reports/junit.xml
           project-id: ${{ env.SUITRUN_PROJECT_ID }}
-          comment: true
+          # workflow_dispatch only — no PR to comment on
+          comment: false
           strict: 'false'
 
       - name: Upload Allure results (JSON)
