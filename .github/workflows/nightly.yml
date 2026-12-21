@@ -12,6 +12,9 @@ concurrency:
   group: nightly-tests-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
@@ -56,6 +59,7 @@ jobs:
     env:
       HEADLESS: true
       CI: 'true'
+      PRACTICE_BASE_URL: http://localhost:8080
     steps:
       - uses: actions/checkout@v5
 
@@ -101,6 +105,7 @@ jobs:
       - name: Run Cypress suite (${{ matrix.suite }})
         continue-on-error: true
         run: |
+          mkdir -p reports/junit allure-results
           case "${{ matrix.suite }}" in
             sauce)         SPEC="cypress/ui/sauce/**/*.cy.ts" ;;
             practice)      SPEC="cypress/ui/practice/**/*.cy.ts" ;;
@@ -114,6 +119,14 @@ jobs:
             *) echo "Unknown suite: ${{ matrix.suite }}"; exit 2 ;;
           esac
           pnpm exec cypress run --spec "$SPEC"
+
+      - name: Upload JUnit XML
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-${{ matrix.suite }}
+          path: reports/junit/
+          if-no-files-found: ignore
 
       - name: Upload Allure results (JSON)
         if: always()
@@ -229,3 +242,67 @@ jobs:
           else
             echo "✅ Pass rate ${PASS_RATE}% meets the 95% threshold — build PASSED."
           fi
+
+  publish-suitrun:
+    name: Merge JUnit + Suitrun
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [e2e-matrix]
+    if: always() && needs.e2e-matrix.result != 'cancelled'
+    env:
+      SUITRUN_URL: ${{ secrets.SUITRUN_URL }}
+      SUITRUN_TOKEN: ${{ secrets.SUITRUN_TOKEN }}
+      SUITRUN_PROJECT_ID: ${{ vars.SUITRUN_PROJECT_ID || secrets.SUITRUN_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v5
+        with:
+          run_install: false
+
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download JUnit artifacts
+        uses: actions/download-artifact@v7
+        with:
+          pattern: junit-*
+          path: reports/junit
+          merge-multiple: true
+
+      - name: Merge JUnit XML
+        run: |
+          mkdir -p reports
+          if compgen -G "reports/junit/**/*.xml" > /dev/null; then
+            pnpm run junit:merge
+          else
+            echo '<?xml version="1.0" encoding="UTF-8"?><testsuites></testsuites>' > reports/junit.xml
+            echo "No JUnit inputs found — wrote empty reports/junit.xml"
+          fi
+          test -s reports/junit.xml
+
+      - name: Upload merged JUnit XML
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-merged-${{ github.run_id }}
+          path: reports/junit.xml
+
+      - name: Publish results to Suitrun
+        if: ${{ env.SUITRUN_URL != '' && env.SUITRUN_TOKEN != '' && env.SUITRUN_PROJECT_ID != '' }}
+        uses: dsolisp/suitrun@v0.2.0
+        with:
+          url: ${{ env.SUITRUN_URL }}
+          token: ${{ env.SUITRUN_TOKEN }}
+          format: junit
+          file: reports/junit.xml
+          project-id: ${{ env.SUITRUN_PROJECT_ID }}
+          # schedule / workflow_dispatch only — no PR to comment on
+          comment: false
+          strict: 'false'

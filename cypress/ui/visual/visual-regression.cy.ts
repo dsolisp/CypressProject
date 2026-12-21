@@ -43,7 +43,8 @@ describe('Visual Regression Testing @visual', () => {
   describe('Inventory Page — Full Page Capture', () => {
     beforeEach(() => {
       cy.loginAsStandardUser();
-      cy.visit('/inventory.html');
+      // SauceDemo may respond 404 while still serving inventory (see sauce.cy.ts).
+      cy.visit('/inventory.html', { failOnStatusCode: false });
     });
 
     it('should match baseline for inventory page full scroll', () => {
@@ -85,7 +86,7 @@ describe('Visual Regression Testing @visual', () => {
   describe('Advanced Snapshot Comparisons', () => {
     beforeEach(() => {
       cy.loginAsStandardUser();
-      cy.visit('/inventory.html');
+      cy.visit('/inventory.html', { failOnStatusCode: false });
     });
 
     it('should allow minor differences with 10% threshold', () => {

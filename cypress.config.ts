@@ -12,7 +12,7 @@ const db = sqlite3.verbose();
 
 export default defineConfig({
   e2e: {
-    baseUrl: 'https://www.saucedemo.com',
+    baseUrl: process.env.BASE_URL || 'https://www.saucedemo.com',
     defaultCommandTimeout: TIMEOUTS.DEFAULT,
     pageLoadTimeout: TIMEOUTS.LONG,
     requestTimeout: TIMEOUTS.API,
@@ -24,9 +24,17 @@ export default defineConfig({
     viewportWidth: 1280,
     viewportHeight: 720,
 
+    // Spec + JUnit XML (Allure stays on the plugin path below)
+    reporter: 'cypress-multi-reporters',
+    reporterOptions: {
+      configFile: 'reporter-config.json',
+    },
+
     // Practice app URL — overridable via PRACTICE_BASE_URL env var (ADR-010)
     env: {
       practiceBaseUrl: process.env.PRACTICE_BASE_URL ?? 'http://localhost:8080',
+      // Keep Cypress screenshots in place so Allure can attach them after image-diff.
+      preserveOriginalScreenshot: true,
     },
 
     // Retry flaky tests: 2 times in CI, 0 locally
