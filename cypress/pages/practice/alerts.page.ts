@@ -13,7 +13,7 @@ import { AlertsLocators } from '../../locators/practice/alerts.locators';
 export class AlertsPage extends BasePage {
   constructor() {
     super();
-    this.baseUrl = Cypress.env('practiceBaseUrl') as string;
+    this.baseUrl = Cypress.expose('practiceBaseUrl') as string;
   }
 
   // ── Navigation ──────────────────────────────────────────────────────

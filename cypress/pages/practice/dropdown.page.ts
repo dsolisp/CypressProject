@@ -9,7 +9,7 @@ import { DropdownLocators } from '../../locators/practice/dropdown.locators';
 export class DropdownPage extends BasePage {
   constructor() {
     super();
-    this.baseUrl = Cypress.env('practiceBaseUrl') as string;
+    this.baseUrl = Cypress.expose('practiceBaseUrl') as string;
   }
 
   // ── Navigation ──────────────────────────────────────────────────────
